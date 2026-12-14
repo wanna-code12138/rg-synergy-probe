@@ -27,6 +27,7 @@
 \date{December 2026}
 
 \begin{document}
+\setlength{\emergencystretch}{2em}
 
 \maketitle
 
@@ -163,6 +164,8 @@ All GPU experiments ran on a single NVIDIA GeForce RTX 5060 Laptop GPU (8\,GB VR
 \caption{Experiment 1 synthetic benchmarks ($T=8{,}192$ for $N=64$, $T=4{,}096$ for nonlinear $N=3$, mean $\pm$ std across 5 seeds).}
 \label{tab:exp1}
 \small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccc}
 \toprule
 \textbf{System / Benchmark} & \textbf{Estimator / Method} & $\mathrm{TC}$ (bits) & $\mathrm{DTC}$ (bits) & $\Omega$ (bits) & $\rho_{\mathrm{syn}}$ \\
@@ -184,7 +187,7 @@ Linear Synergy ($N=64$) & Gaussian (20\,dB) & $36.90 \pm 0.04$ & $75.08 \pm 0.10
 \multirow{2}{*}{$\sinh$-Distorted Synergy} & Linear Gaussian & $0.495 \pm 0.124$ & $0.579 \pm 0.160$ & $-0.084 \pm 0.036$ & $0.537 \pm 0.008$ \\
  & Copula / KSG $k$-NN & $2.284 / 2.587$ & $3.631 / 4.151$ & $-1.347 / -1.564$ & $0.614 / 0.616$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 Table~\ref{tab:exp1} and Figure~\ref{fig:exp1} confirm all core design properties. On the hierarchical system, both Bialek Sum-RG and Block-Partition RG recover the exact latent emergence scale $k^*=2$ ($N^*=16$) across all 5 seeds ($\rho_{\mathrm{syn}}^*=0.656$ and $0.661$), whereas random pairing remains trapped in redundancy ($\le 0.470$). Meanwhile, SNR alignment at $20\,\mathrm{dB}$ tames the rank-deficient floating-point artifact ($\Omega: -467.94 \to -53.73$ bits) while preserving macroscopic synergy. Under $\sinh$ heavy-tailed distortion, Gaussian Copula matches KSG $k$-NN ($\rho_{\mathrm{syn}}=0.614$ vs.\ $0.616$) where linear Gaussian attenuates ($0.537$), while XOR confirms the known linear/Copula parity blind spot relative to KSG ($-1.001$ bits).
@@ -204,6 +207,8 @@ Table~\ref{tab:exp1} and Figure~\ref{fig:exp1} confirm all core design propertie
 \caption{Experiment 2 summary across \texttt{GPT-2 (124M)} and \texttt{Qwen3.5-0.8B} ($\mathrm{SNR}=20\,\mathrm{dB}$, GSM8K complex corpus unless noted).}
 \label{tab:exp2}
 \small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccc}
 \toprule
 \textbf{Model / Comparison} & \textbf{Condition / Subset} & $\mathrm{DTC}$ (bits) & $S_{\mathrm{info}}$ (bits) & Micro $\rho_{\mathrm{syn}}$ & Head / RG Peak $\rho_{\mathrm{syn}}$ \\
@@ -217,7 +222,7 @@ Table~\ref{tab:exp1} and Figure~\ref{fig:exp1} confirm all core design propertie
  & Random-Init L11 & $108.0$ & $227.9$ & $0.4741$ & Head $0.3654$ / RG $0.4959$ \\
  & DeltaNet ($n=18$) vs.\ Full ($n=6$) & --- & --- & $0.3517$ vs.\ $0.3508$ & Head $\mathbf{0.4044}$ vs.\ $\mathbf{0.3761}$ ($p=9.51\times 10^{-4}$) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 As summarized in Table~\ref{tab:exp2} and Figures~\ref{fig:exp2_layers}--\ref{fig:exp2_snr}, residual-stream activations in trained LLMs carry massive total dependence ($S_{\mathrm{info}} = 821\text{--}1{,}717$ bits) with redundancy-dominated micro-channels ($\rho_{\mathrm{syn}}(0) \approx 0.31\text{--}0.40$) that climb above $0.50$ under Bialek RG coarse-graining (peaking at $\rho_{\mathrm{syn}}^* = 0.5879$ at layer \texttt{L17} in \texttt{Qwen3.5-0.8B} on GSM8K). Crucially, inspecting Random-Init controls exposes a vital nuance: in \texttt{Qwen3.5-0.8B}, unlearned random weights damp inter-channel correlation across depth ($S_{\mathrm{info}}$ falls from $688.0$ bits at \texttt{L0} to $194.8$ bits at \texttt{L23}, $\mathrm{DTC}=95.4$ bits), causing the ratio $\rho_{\mathrm{syn}}$ to drift toward the $0.50$ independence baseline ($0.474\text{--}0.490$). Conversely, in \texttt{GPT-2}, fixed random token+position embeddings propagate residual correlations across layers ($S_{\mathrm{info}}=1{,}128.1$), yet \textbf{attention-head block O-information} separates trained from random networks cleanly across all 12 layers ($[0.3445, 0.4047]$ vs.\ $[0.2318, 0.3040]$).
@@ -253,6 +258,8 @@ Inside \texttt{Qwen3.5-0.8B}'s hybrid 3:1 backbone, residual-stream metrics do n
 \caption{Weight quantization sweep (\texttt{group\_size=64}) on \texttt{GPT-2 (124M)} and \texttt{Qwen3.5-0.8B}: WikiText-2 / GSM8K Perplexity, Top-1 Accuracy, and middle-third mean \texttt{TC}, \texttt{DTC}, $\rho_{\mathrm{syn}}$ at $\mathrm{SNR}=20\,\mathrm{dB}$.}
 \label{tab:quant}
 \small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 \textbf{Model / Bits} & \textbf{Wiki PPL} & \textbf{Wiki Acc} & \textbf{GSM8K PPL} & \textbf{GSM8K Acc} & \textbf{Mid TC} & \textbf{Mid DTC} & \textbf{Mid $\rho_{\mathrm{syn}}$} \\
@@ -271,7 +278,7 @@ Inside \texttt{Qwen3.5-0.8B}'s hybrid 3:1 backbone, residual-stream metrics do n
 \texttt{Qwen3.5} W3  & $95.10$ & $0.2719$ & $15.73$ & $0.4743$ & $787.9$ & $410.0$ & $0.3424$ \\
 \texttt{Qwen3.5} W2  & $54{,}183.48$ & $0.0156$ & $9{,}586.35$ & $0.0422$ & $480.2$ & $292.4$ & $0.3786$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 Table~\ref{tab:quant} and Figure~\ref{fig:exp2_quant} reveal a crisp critical threshold across both architectures. Precision down to \texttt{W6} preserves task accuracy and middle-core \texttt{DTC} within $0.2\%$, and \texttt{W4} incurs only modest degradation (\texttt{DTC}: $-2.7$ bits in \texttt{GPT-2}, $-8.5$ bits in \texttt{Qwen3.5}). At \texttt{W3}, \texttt{DTC} drops sharply alongside surging perplexity, culminating in catastrophic \texttt{W2} collapse---yet with two distinct mechanistic signatures: in \texttt{GPT-2}, \texttt{W2} suppresses \texttt{DTC} ($341.4 \to 313.1$) while inflating redundant \texttt{TC} ($589.1 \to 628.5$), driving $\rho_{\mathrm{syn}}$ monotonically down ($0.3666 \to 0.3326$); in \texttt{Qwen3.5-0.8B}, \texttt{W2} shatters Gated DeltaNet recurrent state coherence so both \texttt{TC} ($841.1 \to 480.2$) and \texttt{DTC} ($446.4 \to 292.4$) implode, causing the ratio $\rho_{\mathrm{syn}}$ to rebound numerically despite a $39\%$ total information loss. Under activation-only quantization (\texttt{A16} $\to$ \texttt{A2} at $20\,\mathrm{dB}$), \texttt{DTC} holds steady through \texttt{A6} ($323.5 \to 318.2$ bits in \texttt{GPT-2 L5}; $405.5 \to 402.6$ bits in \texttt{Qwen3.5 L11}) before collapsing at \texttt{A4}--\texttt{A2} ($138.6$ and $191.9$ bits).
@@ -291,6 +298,8 @@ Table~\ref{tab:quant} and Figure~\ref{fig:exp2_quant} reveal a crisp critical th
 \caption{Experiment 3 real human EEG ($\mathrm{SNR}=20\,\mathrm{dB}$): CAP Sleep 12-ch stages ($n=3$ subjects, mean $\pm$ std) and EEGBCI 64-ch cortex RG flows ($n=5$ subjects).}
 \label{tab:eeg}
 \small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 \textbf{Dataset / Condition} & $n$ & $\mathrm{TC}$ (bits) & $\mathrm{DTC}$ (bits) & $\Omega$ (bits) & $\rho_{\mathrm{syn}}(0)$ & RG Peak $\rho_{\mathrm{syn}}^*$ & Rate (bits/s) \\
@@ -304,7 +313,7 @@ EEGBCI: Eyes Open & $5$ & $98.09$ & $15.53$ & $82.56$ & $0.157$ & $\mathbf{0.418
 EEGBCI: Eyes Closed & $5$ & $89.96$ & $17.01$ & $72.95$ & $0.177$ & $\mathbf{0.436}$ (null $0.318$) & $312.6$ \\
 EEGBCI: Motor Task & $5$ & $100.37$ & $15.01$ & $85.36$ & $0.149$ & $\mathbf{0.385}$ (null $0.309$) & $251.5$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 Table~\ref{tab:eeg} and Figure~\ref{fig:eeg} summarize the biological EEG benchmarks. In 12-channel \texttt{CAP Sleep}, Deep NREM slow-wave sleep drives a sharp redundancy surge relative to both Awake ($\Omega: 2.940$ vs.\ $2.205$ bits, Mann--Whitney $p = 3.67\times 10^{-6}$) and REM ($2.233$ bits, $p = 5.32\times 10^{-5}$), dominated by the Delta band ($0.5\text{--}4\,\mathrm{Hz}$, $\Omega_{\mathrm{delta}} = 3.348$ vs.\ $2.679\text{--}2.976$ bits). Simultaneously, effective cortical bandwidth contracts from $5.99\,\mathrm{Hz}$ (Awake) to $1.95\,\mathrm{Hz}$ (Deep NREM), causing \textbf{Synergy Throughput Rate} to collapse by $2.4\times$ ($59.2 \to 24.7\,\mathrm{bits/s}$, $p = 2.41\times 10^{-20}$ vs.\ Awake; $p = 1.02\times 10^{-20}$ vs.\ REM). On 64-channel \texttt{EEGBCI}, volume conduction creates strong micro-scale redundancy ($\rho_{\mathrm{syn}}(0)=0.149\text{--}0.177$), which correlation-RG systematically strips away over 5 halving steps ($64 \to 4$), climbing by $+0.236\text{--}0.261$ to $0.385\text{--}0.436$ and beating random pairing by $+0.10\text{--}0.12$ (matched by Block-Partition RG: $0.411\text{--}0.425$). Figure~\ref{fig:bridge} maps all 21 synthetic, silicon, and biological systems into one SNR-matched dimensionless phase space.
@@ -331,6 +340,8 @@ Table~\ref{tab:eeg} and Figure~\ref{fig:eeg} summarize the biological EEG benchm
 \caption{Summary of automated audit checks (\texttt{A1--A3}) and necessity ablations (\texttt{Ablations 1--4}).}
 \label{tab:audit}
 \small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lll}
 \toprule
 \textbf{Check / Ablation} & \textbf{System / Scope} & \textbf{Verified Outcome} \\
@@ -341,11 +352,11 @@ A3: Copula Consistency & \texttt{GPT-2} / \texttt{Qwen3.5} layers & Spearman $\r
 \midrule
 Abl.\ 1: RG Pairing & \texttt{Qwen3.5 L11}, EEG 64ch & Sign-aligned $S_{\mathrm{RG}}/S_{\mathrm{Null}} = 18.7\times$ ($N=8$); EEG $0.407$ vs.\ rand $0.301$ \\
 Abl.\ 2: SNR Alignment & FP Artifact / \texttt{GPT-2} / EEG & Condition number $2.16\times 10^7 \to 217$ (FP); $5.92\times 10^5 \to 3{,}646$ (\texttt{GPT-2}) \\
-Abl.\ 3a: Group Size & \texttt{GPT-2} ($gs \in \{32,64,128,768\}$) & \texttt{W4->W3->W2} cliff invariant; $gs=768$ PPL $=295{,}556.6$ ($\rho_{\mathrm{syn}}=0.196$) \\
+Abl.\ 3a: Group Size & \texttt{GPT-2} ($gs \in \{32,64,128,768\}$) & \texttt{W4}$\to$\texttt{W3}$\to$\texttt{W2} cliff invariant; $gs=768$ PPL $=295{,}556.6$ ($\rho_{\mathrm{syn}}=0.196$) \\
 Abl.\ 3b: Selective \texttt{W2} & \texttt{GPT-2} Early/Mid/Late & GSM8K PPL: Late $77.5$ $<$ Mid $342.0$ ($4.4\times$) $<$ Early $725.0$ (Base $32.0$) \\
 Abl.\ 4: EEG Surrogate & \texttt{n5} Awake vs.\ FFT-Shuffled & $S_{\mathrm{info}}: 15.73 \to 1.07$ bits ($-93.2\%$); $\mathrm{DTC}: 5.40 \to 0.52$ bits ($\rho_{\mathrm{syn}}=0.491$) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 Table~\ref{tab:audit} and Figure~\ref{fig:ablations} verify the mathematical soundness and necessity of each pipeline component:

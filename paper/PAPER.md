@@ -1,7 +1,7 @@
 # Correlation-Space Renormalization Group and Precision-Probed High-Order Synergy Across Large Language Models and Human Cortical EEG
 
 **Author:** David (`wangyan0297@outlook.com`)  
-**Repository:** [wanna-code12138/rg-synergy-probe](https://github.com/wanna-code12138/rg-synergy-probe) | **LaTeX Source:** [main.tex](main.tex) | **中文版本:** [PAPER_ZH.md](PAPER_ZH.md)
+**Repository:** [wanna-code12138/rg-synergy-probe](https://github.com/wanna-code12138/rg-synergy-probe) | **PDF:** [main.pdf](main.pdf) | **LaTeX Source:** [main.tex](main.tex) | **中文版本:** [PAPER_ZH.md](PAPER_ZH.md)
 
 ---
 

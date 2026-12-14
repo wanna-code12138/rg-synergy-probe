@@ -9,6 +9,7 @@ Code, verified empirical datasets/results (`results/*.json`), 8 publication figu
 > **Correlation-Space Renormalization Group and Precision-Probed High-Order Synergy Across Large Language Models and Human Cortical EEG**
 
 ### Read the Paper & Full Report
+- **Compiled Academic Paper (PDF):** [`paper/main.pdf`](paper/main.pdf)
 - **English Academic Paper (GitHub-rendered):** [`paper/PAPER.md`](paper/PAPER.md)
 - **中文完整学术论文（GitHub 在线阅读）:** [`paper/PAPER_ZH.md`](paper/PAPER_ZH.md)
 - **LaTeX Manuscript (Overleaf / arXiv-ready):** [`paper/main.tex`](paper/main.tex) + [`paper/references.bib`](paper/references.bib)
@@ -37,6 +38,7 @@ Code, verified empirical datasets/results (`results/*.json`), 8 publication figu
 ├── README.md                            # Repository guide & reproduction commands
 ├── REPORT.md                            # Complete technical report
 ├── paper/
+│   ├── main.pdf                         # Compiled publication-ready academic paper PDF (14 pages)
 │   ├── main.tex                         # Complete LaTeX manuscript (arXiv / Overleaf ready)
 │   ├── references.bib                   # Complete BibTeX bibliography
 │   ├── Makefile                         # pdflatex + bibtex build script

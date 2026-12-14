@@ -1,7 +1,7 @@
 # 基于相关性空间重整化群与精度探针的大语言模型与人类皮层脑电高阶协同涌现研究
 
 **作者：** David（`wangyan0297@outlook.com`）  
-**代码与可复现仓库：** [wanna-code12138/rg-synergy-probe](https://github.com/wanna-code12138/rg-synergy-probe) | **LaTeX 源码：** [main.tex](main.tex) | **English Paper:** [PAPER.md](PAPER.md)
+**代码与可复现仓库：** [wanna-code12138/rg-synergy-probe](https://github.com/wanna-code12138/rg-synergy-probe) | **论文 PDF：** [main.pdf](main.pdf) | **LaTeX 源码：** [main.tex](main.tex) | **English Paper:** [PAPER.md](PAPER.md)
 
 ---
 
