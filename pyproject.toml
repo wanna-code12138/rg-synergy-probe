@@ -1,0 +1,27 @@
+[project]
+name = "measure-the-consciousness"
+version = "0.1.0"
+description = "Correlation-Space Renormalization Group and SNR/Quantization-Probed High-Order Synergy across LLMs and Human EEG"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch",
+    "torchvision",
+    "transformers",
+    "accelerate",
+    "safetensors",
+    "datasets",
+    "pillow",
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+    "seaborn",
+    "pandas",
+    "mne",
+    "tqdm",
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,375 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Correlation-Space Renormalization Group and Precision-Probed High-Order Synergy Across Large Language Models and Human Cortical EEG}}
+
+\author{
+  David \\
+  \texttt{wangyan0297@outlook.com} \\
+  \small Code \& Reproducible Artifacts: \url{https://github.com/wanna-code12138/rg-synergy-probe}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Quantifying emergent high-order computation across both artificial neural networks and biological brains demands multivariate information measures that scale cleanly to realistic widths ($D \sim 10^3$), avoid arbitrary component-granularity bias, and resist floating-point collinearity artifacts. Building on recent evidence that large language models (LLMs) develop brain-like synergistic cores under Partial and Integrated Information Decomposition ($\mathrm{PID}/\Phi\mathrm{ID}$; Urbina-Rodriguez et al., 2026), we introduce a unified, substrate-agnostic framework combining: (1) an exact $\mathcal{O}(D^3)$ \textbf{scalar and block-Gaussian precision-matrix O-information} ($\Omega = \mathrm{TC} - \mathrm{DTC}$) paired with a bounded dimensionless synergy ratio $\rho_{\mathrm{syn}} = \mathrm{DTC}/(\mathrm{TC}+\mathrm{DTC}) \in [0,1]$, (2) \textbf{correlation-space Renormalization Group (RG)} flows (sign-aligned Bialek sum-RG and single-factorization exact block-partition RG) to track scale-dependent emergence, and (3) \textbf{controlled isotropic SNR alignment} alongside \textbf{multi-bit uniform quantization probing} (\texttt{FP16/BF16} $\to$ \texttt{W8} $\to$ \texttt{W6} $\to$ \texttt{W4} $\to$ \texttt{W3} $\to$ \texttt{W2}). Across four experimental suites---synthetic ground-truth systems, \texttt{GPT-2 (124M)} and the hybrid \texttt{Qwen3.5-0.8B} (18 Gated DeltaNet + 6 Full Softmax Attention layers), real human sleep and 64-channel cortical EEG (\texttt{PhysioNet CAP Sleep} and \texttt{EEGBCI}), and an automated mathematical audit with four necessity ablations---we obtain four primary findings. First, correlation-space RG recovers the exact ground-truth hierarchical emergence scale ($k^*=2, N^*=16, \rho_{\mathrm{syn}}^* = 0.656\text{--}0.661$ vs.\ random null $0.470$), while SNR alignment ($20\,\mathrm{dB}$) reduces correlation condition numbers by up to $10^5\times$ ($2.16\times 10^7 \to 217$), eliminating spurious collinear singularities ($\Omega = -467.94 \to -53.73$ bits). Second, head-level block O-information sharply separates trained \texttt{GPT-2} ($\rho_{\mathrm{syn}} \in [0.345, 0.405]$) from random initialization ($[0.232, 0.304]$), and reveals within \texttt{Qwen3.5-0.8B} that recurrent \emph{Gated DeltaNet} heads sustain higher synergy ratios ($0.4044 \pm 0.0141$) than \emph{Full Softmax Attention} heads ($0.3761 \pm 0.0161$, Mann--Whitney $p = 9.51 \times 10^{-4}$), while correlation-RG preserves $11\text{--}19\times$ more macro-scale integration $S_{\mathrm{info}}$ than random pairing at $N_k=8$. Third, multi-bit quantization exposes a structural phase transition at \texttt{W3}--\texttt{W2}: both models remain stable through \texttt{W4}, then lose synergistic \texttt{DTC} at \texttt{W3} and collapse at \texttt{W2} (\texttt{GPT-2} WikiText PPL $68.84 \to 8{,}629.39$, \texttt{DTC} $341.4 \to 313.1$ bits; \texttt{Qwen3.5-0.8B} PPL $43.78 \to 54{,}183.48$, \texttt{DTC} $446.4 \to 292.4$ bits). Fourth, in human sleep EEG ($n=336$ clean 30\,s epochs across 3 subjects), slow-wave Deep NREM induces a strong redundancy surge ($\Omega = 2.940$ vs.\ Awake $2.205$ bits, $p = 3.67\times 10^{-6}$; REM $2.233$ bits, $p = 5.32\times 10^{-5}$) and a $2.4\times$ drop in spectral \emph{Synergy Throughput Rate} ($59.2 \to 24.7\,\mathrm{bits/s}$, $p = 2.41\times 10^{-20}$), while 64-channel cortical EEG ($n=5$ subjects) exhibits monotonic RG synergy gain ($0.149\text{--}0.177 \to 0.385\text{--}0.436$), exceeding random pairing by $+0.10\text{--}0.12$.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A central question spanning computational neuroscience, statistical physics, and mechanistic interpretability is how distributed networks of simple units generate macro-scale, irreducible collective computation---the hallmark of \emph{connectionist emergence}. Classical Shannon entropy $H(X)$ \citep{shannon1948mathematical} measures marginal uncertainty rather than integration: an ideal gas or independent Gaussian white noise maximizes entropy while exhibiting zero functional coordination, whereas a rigid crystal minimizes entropy with maximal redundancy. Integrated Information Theory (IIT) \citep{tononi2004information,tononi2016integrated} formalizes irreducibility via $\Phi$, yet exact $\Phi$ suffers super-exponential combinatorial explosion over bipartitions and restricts integration to physical recurrent hardware, rendering feed-forward deep networks formally zero-$\Phi$ and limiting exact evaluation to $N \lesssim 20$ binary gates.
+
+To bridge continuous neural computation and high-order information theory without combinatorial partition searches, multivariate extensions of mutual information---specifically \textbf{Partial Information Decomposition (PID)} \citep{williams2010nonnegative}, \textbf{Integrated Information Decomposition ($\Phi\mathrm{ID}$)} \citep{mediano2021towards}, and \textbf{O-information} ($\Omega$) \citep{rosas2019quantifying}---quantify the net balance between \emph{redundancy} (duplicated information across parts, $\Omega > 0$) and \emph{synergy} (collective information accessible only jointly across parts, $\Omega < 0$). Neuroimaging studies established that human association cortices form a high-synergy core compared to redundant sensory-motor peripheries \citep{luppi2022synergistic}, and very recently \citet{urbinarodriguez2026brainlike} demonstrated via $\mathrm{PID}/\Phi\mathrm{ID}$ that modern LLMs develop an analogous middle-layer synergistic core that drives behavior and learning efficiency.
+
+Despite this progress, three foundational measurement challenges hinder rigorous comparisons across architectures, bit-precisions, and biological substrates:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Scale Ambiguity:} Multivariate synergy depends sensitively on coarse-graining grain size (individual neurons/hidden channels vs.\ attention heads vs.\ cortical lobes). Without an automated scale-selection mechanism, comparing 12-channel EEG, 64-channel EEG, and 1024-channel LLM layers conflates intrinsic emergence with arbitrary node counts.
+    \item \textbf{Floating-Point Near-Collinearity Artifacts:} Deterministic \texttt{FP16/BF16} activations after normalization layers (LayerNorm/RMSNorm) contain nearly linearly dependent subspaces. Unregularized differential entropy diverges toward $-\infty$ as eigenvalues approach zero, artificially inflating apparent synergy unless anchored to a matched signal-to-noise ratio (SNR).
+    \item \textbf{Quantization Collapse Dynamics:} Low-bit post-training quantization (\texttt{W4} vs.\ \texttt{W2}) is typically diagnosed by perplexity or weight outliers, leaving open whether quantization degrades redundant capacity first before triggering a sharp phase transition in synergistic integration.
+\end{enumerate}
+
+\paragraph{Contributions.} We address all three gaps in an open, fully audited framework:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Closed-Form $\mathcal{O}(D^3)$ Scalar \& Block-Gaussian O-Information (Section~\ref{sec:theory}):} Using Jacobi's determinant identity on the precision matrix $\Lambda = \Sigma^{-1}$, we derive a single-Cholesky estimator for both scalar channels and arbitrary vector blocks (such as multi-dimensional attention heads), cross-checked against rank-normal Gaussian Copula and KSG $k$-NN estimators.
+    \item \textbf{Correlation-Space Renormalization Group (Section~\ref{sec:rg}):} Adapting Bialek's phenomenological RG \citep{meshulam2019coarse} with sign alignment for signed neural activations alongside a single-factorization exact Block-Partition RG, we locate intrinsic emergence scales and track macro-information retention relative to random-pairing nulls.
+    \item \textbf{Hybrid-LLM Architecture \& Multi-Bit Quantization Probing (Sections~\ref{sec:exp2_arch}--\ref{sec:exp2_quant}):} Evaluating \texttt{GPT-2 (124M)} and \texttt{Qwen3.5-0.8B} (18 Gated DeltaNet + 6 Full Attention layers), we reveal significant head-level synergy differences between recurrent linear attention and softmax attention, and map the joint perplexity/synergy collapse from \texttt{W16} down to \texttt{W2} alongside selective layer-group \texttt{W2} causal ablations.
+    \item \textbf{Human EEG Cross-Substrate Bridge \& Full Methodological Audit (Sections~\ref{sec:exp3}--\ref{sec:audit}):} Applying the identical SNR-aligned RG pipeline to 12-channel sleep EEG (\texttt{CAP Sleep}) and 64-channel cortical EEG (\texttt{EEGBCI}), we place biological and silicon systems in one dimensionless coordinate space, and verify every component via four automated audits and four necessity ablations.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Integrated Information, PCI, and Multivariate Synergy.}
+In clinical neuroscience, the Perturbational Complexity Index (PCI) \citep{casali2013theoretically} approximates IIT by compressing TMS-evoked EEG responses via Lempel--Ziv complexity, reliably distinguishing conscious wakefulness and dreaming from deep NREM sleep and anesthesia; analogous anesthetic collapse of integrated information structure has been observed in \emph{Drosophila} local field potentials \citep{leung2021integrated}. For multivariate continuous time series, \citet{rosas2019quantifying} introduced O-information as a tractable $\mathcal{O}(N)$ difference between Total Correlation and Dual Total Correlation, circumventing the super-exponential PID lattice \citep{williams2010nonnegative}. \citet{luppi2022synergistic} combined $\Phi\mathrm{ID}$ with resting-state fMRI to identify a human fronto-parietal synergistic core.
+
+\paragraph{Synergy in Artificial Neural Networks and LLMs.}
+\citet{proca2024synergistic} showed that multi-task training drives higher synergy in artificial neural networks whereas dropout increases redundancy for fault tolerance. Extending $\Phi\mathrm{ID}$ to modern Transformer LLMs (Llama, Gemma, Qwen, DeepSeek), \citet{urbinarodriguez2026brainlike} found that middle layers form a synergistic core essential for downstream behavior and reinforcement learning efficiency. We adopt \citet{urbinarodriguez2026brainlike} as our direct baseline and advance beyond fixed-granularity analysis by adding correlation-space RG scale discovery, SNR regularization, multi-bit quantization probing, and hybrid Gated DeltaNet \citep{yang2024gated} vs.\ softmax attention comparisons.
+
+\paragraph{Renormalization Group and Coarse-Graining.}
+In statistical physics and deep learning, RG has been mapped to variational restricted Boltzmann machines \citep{mehta2014exact} and mutual-information-maximizing coarse-graining \citep{kochjanusz2018mutual}. \citet{meshulam2019coarse} introduced phenomenological RG in correlation space---iteratively summing maximally correlated pairs of hippocampal neurons rather than spatially adjacent spins---revealing scaling behavior. Complementarily, \citet{hoel2017map} formalized \emph{causal emergence}, showing that macro-scale descriptions can possess strictly greater effective information than micro-scale dynamics. Our framework unifies correlation-space RG with O-information to test whether macro-scale synergy peaks at non-trivial intermediate scales.
+
+\section{Theoretical Framework and Methodology}
+\label{sec:theory}
+
+\subsection{Closed-Form $\mathcal{O}(D^3)$ Scalar and Block-Gaussian O-Information}
+
+Consider a $D$-dimensional continuous random vector $X \in \mathbb{R}^D$ partitioned into $n \ge 2$ disjoint vector-valued nodes $X = (X_1, \dots, X_n)$ of dimensions $d_1, \dots, d_n$ ($\sum_{i=1}^n d_i = D$), with joint covariance $\Sigma \in \mathbb{R}^{D \times D}$ ($\Sigma \succ 0$) and precision matrix $\Lambda = \Sigma^{-1}$. Let $\Sigma_{ii}, \Lambda_{ii} \in \mathbb{R}^{d_i \times d_i}$ denote the $i$-th diagonal blocks of $\Sigma$ and $\Lambda$, respectively, and let $X_{-i}$ denote all variables excluding $X_i$.
+
+\begin{proposition}[Single-Factorization Block-Gaussian O-Information]
+\label{prop:block_oinfo}
+Under a multivariate Gaussian distribution $X \sim \mathcal{N}(\mu, \Sigma)$, Total Correlation ($\mathrm{TC}$), Dual Total Correlation ($\mathrm{DTC}$), O-information ($\Omega$), and S-information ($S_{\mathrm{info}}$) are given exactly in $\mathcal{O}(D^3)$ time from a single Cholesky factorization of $\Sigma$ by:
+\begin{align}
+\mathrm{TC}(X) &= \frac{1}{2}\sum_{i=1}^n \ln\det\Sigma_{ii} - \frac{1}{2}\ln\det\Sigma, \label{eq:tc}\\
+\mathrm{DTC}(X) &= \frac{1}{2}\ln\det\Sigma + \frac{1}{2}\sum_{i=1}^n \ln\det\Lambda_{ii}, \label{eq:dtc}\\
+\Omega(X) &= \mathrm{TC}(X) - \mathrm{DTC}(X) = -\ln\det\Sigma + \frac{1}{2}\sum_{i=1}^n \ln\det\Sigma_{ii} - \frac{1}{2}\sum_{i=1}^n \ln\det\Lambda_{ii}, \label{eq:omega}\\
+S_{\mathrm{info}}(X) &= \mathrm{TC}(X) + \mathrm{DTC}(X) = \frac{1}{2}\sum_{i=1}^n \ln\det\Sigma_{ii} + \frac{1}{2}\sum_{i=1}^n \ln\det\Lambda_{ii}. \label{eq:sinfo}
+\end{align}
+Furthermore, all four quantities are invariant under arbitrary invertible block-diagonal linear rescalings $X_i \mapsto A_i X_i$, and for $n=2$ blocks, $\Omega(X_1, X_2) \equiv 0$.
+\end{proposition}
+
+\begin{proof}
+The Gaussian differential entropy of a $k$-dimensional vector with covariance $C$ is $H(\mathcal{N}(0,C)) = \frac{k}{2}\ln(2\pi e) + \frac{1}{2}\ln\det C$. By definition, $\mathrm{TC}(X) = \sum_{i=1}^n H(X_i) - H(X)$; since $\sum_{i=1}^n d_i = D$, the $\frac{1}{2}\ln(2\pi e)$ terms cancel identically, yielding \eqref{eq:tc}. For Dual Total Correlation, $\mathrm{DTC}(X) = \sum_{i=1}^n [H(X_{-i}) - H(X)] + H(X)$. Reordering coordinates so block $i$ appears first, $\Sigma = \begin{pmatrix} \Sigma_{ii} & \Sigma_{i,-i} \\ \Sigma_{-i,i} & \Sigma_{-i,-i} \end{pmatrix}$, Jacobi's complementary minor identity for $\Lambda = \Sigma^{-1}$ yields $\det(\Lambda_{ii}) = \det(\Sigma_{-i,-i})/\det(\Sigma)$. Therefore,
+\[
+H(X_{-i}) - H(X) = -\frac{d_i}{2}\ln(2\pi e) + \frac{1}{2}\ln\frac{\det\Sigma_{-i,-i}}{\det\Sigma} = -\frac{d_i}{2}\ln(2\pi e) + \frac{1}{2}\ln\det\Lambda_{ii}.
+\]
+Summing over $i=1,\dots,n$ cancels $\frac{D}{2}\ln(2\pi e)$ against $H(X) = \frac{D}{2}\ln(2\pi e) + \frac{1}{2}\ln\det\Sigma$, giving \eqref{eq:dtc}. Subtracting and adding \eqref{eq:tc} and \eqref{eq:dtc} establishes \eqref{eq:omega} and \eqref{eq:sinfo}. Under $X_i \mapsto A_i X_i$ ($\det A_i \ne 0$), let $A = \mathrm{blkdiag}(A_1,\dots,A_n)$; then $\Sigma' = A\Sigma A^\top$, $\Lambda' = A^{-\top}\Lambda A^{-1}$, so $\ln\det\Sigma'_{ii} = \ln\det\Sigma_{ii} + 2\ln|\det A_i|$, $\ln\det\Lambda'_{ii} = \ln\det\Lambda_{ii} - 2\ln|\det A_i|$, and $\ln\det\Sigma' = \ln\det\Sigma + 2\sum_i \ln|\det A_i|$; all determinant shifts cancel identically in \eqref{eq:tc}--\eqref{eq:sinfo}. Finally, when $n=2$, $\det\Lambda_{11} = \det\Sigma_{22}/\det\Sigma$ and $\det\Lambda_{22} = \det\Sigma_{11}/\det\Sigma$, so $\mathrm{DTC} = \mathrm{TC} = \frac{1}{2}\ln\frac{\det\Sigma_{11}\det\Sigma_{22}}{\det\Sigma} = I(X_1;X_2)$ and $\Omega = 0$.
+\end{proof}
+
+When $d_i = 1$ for all $i$ (scalar nodes, $n=D$), scale invariance permits normalizing $\Sigma$ to the correlation matrix $R$ ($R_{ii}=1$), simplifying \eqref{eq:tc}--\eqref{eq:omega} to $\mathrm{TC} = -\frac{1}{2}\ln\det R$ and $\mathrm{DTC} = \frac{1}{2}\ln\det R + \frac{1}{2}\sum_{i=1}^D \ln(R^{-1})_{ii}$. All continuous values are converted from nats to \textbf{bits} by dividing by $\ln 2$.
+
+To compare systems of varying size $n$ and signal amplitude on a common bounded scale, we define the dimensionless \textbf{Synergy Ratio}:
+\begin{equation}
+\rho_{\mathrm{syn}} = \frac{\mathrm{DTC}}{\mathrm{TC} + \mathrm{DTC}} = \frac{\mathrm{DTC}}{S_{\mathrm{info}}} \in [0, 1],
+\label{eq:rho_syn}
+\end{equation}
+with $\rho_{\mathrm{syn}} > 0.5$ denoting synergy dominance ($\Omega < 0$), $\rho_{\mathrm{syn}} < 0.5$ redundancy dominance ($\Omega > 0$), and $\rho_{\mathrm{syn}} = 0.5$ balanced/pairwise dependence (defaulted to $0.5$ when $S_{\mathrm{info}} < 10^{-9}$).
+
+\begin{proposition}[Analytical Bounds for Discrete $n$-Parity and $n$-Copy Systems]
+\label{prop:discrete_bounds}
+For $n \ge 2$ uniform binary variables $X_1,\dots,X_n \in \{0,1\}$, a pure $n$-way parity gate ($X_n = \bigoplus_{i=1}^{n-1} X_i$ with independent $X_1,\dots,X_{n-1}$) achieves $\mathrm{TC} = 1\,\mathrm{bit}$, $\mathrm{DTC} = n-1\,\mathrm{bits}$, $\Omega = -(n-2)\,\mathrm{bits}$, and $\rho_{\mathrm{syn}} = \frac{n-1}{n}$ ($\frac{2}{3}$ for 3-bit XOR). Conversely, an $n$-copy redundant system ($X_1 = \dots = X_n$) achieves $\mathrm{TC} = n-1\,\mathrm{bits}$, $\mathrm{DTC} = 1\,\mathrm{bit}$, $\Omega = +(n-2)\,\mathrm{bits}$, and $\rho_{\mathrm{syn}} = \frac{1}{n}$ ($\frac{1}{3}$ for $n=3$).
+\end{proposition}
+
+\begin{proof}
+For parity, $H(X^n) = n-1$ and $H(X_{-i}) = n-1$ for every $i$, while $H(X_i)=1$. Thus $\mathrm{TC} = n - (n-1) = 1$ and $\mathrm{DTC} = n(n-1) - (n-1)(n-1) = n-1$, giving $\rho_{\mathrm{syn}} = (n-1)/n$. For $n$-copy redundancy, $H(X^n) = H(X_{-i}) = H(X_i) = 1$, so $\mathrm{TC} = n-1$, $\mathrm{DTC} = n - (n-1) = 1$, and $\rho_{\mathrm{syn}} = 1/n$.
+\end{proof}
+
+\paragraph{Nonlinear Cross-Validation.}
+Because Gaussian covariance is blind to zero-correlation higher-order parity (XOR) and sensitive to heavy-tailed marginals, we complement linear Gaussian O-information with: (1) a \textbf{Gaussian Copula} transform mapping each marginal via empirical rank scores $u_{t,j} = (\mathrm{rank}(X_{t,j}) - 0.5)/T \mapsto \Phi^{-1}(u_{t,j})$, preserving monotonic nonlinear rank dependencies; and (2) the non-parametric \textbf{KSG $k$-NN} differential entropy estimator \citep{kraskov2004estimating} ($k=5$, Chebyshev $\ell_\infty$ norm via \texttt{cKDTree}) on low-dimensional systems and coarsened RG macro-modes ($N_k \le 8$).
+
+\subsection{Correlation-Space Renormalization Group (RG)}
+\label{sec:rg}
+
+Given standardized activations $Z \in \mathbb{R}^{T \times N}$ with correlation matrix $C$, we evaluate two hierarchical coarse-graining schemes from scale $k=0$ ($N_0 = N$) down to $N_k \ge 4$ (or $3$ for 12-ch EEG):
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Sign-Aligned Bialek Sum-RG:} At each step $k$, variables are greedily paired in descending order of $|C_{ij}|$. Because artificial neural network units exhibit arbitrary weight sign flips, paired variables are combined with sign alignment,
+    \[
+    y_m^{(k+1)} = z_i^{(k)} + \mathrm{sign}(C_{ij}) z_j^{(k)},
+    \]
+    and re-standardized to unit variance. When correlations are non-negative, this reduces identically to \citet{meshulam2019coarse}. We compare against three ablations: unaligned positive-correlation pairing (\texttt{max\_pos\_corr}), anti-RG (\texttt{min\_abs\_corr}), and 5-seed \texttt{random} pairing.
+    \item \textbf{Exact Block-Partition RG:} Rather than summing channels and discarding intra-pair orthogonal modes, we precompute the full $D \times D$ correlation matrix $R$ and precision $\Lambda = R^{-1}$ \emph{once}, then iteratively merge the pair of blocks $(a,b)$ maximizing mean absolute inter-block correlation $(C_{\mathrm{blk}})_{ab} = (M^\top |R| M)_{ab}$, where $M \in \mathbb{R}^{D \times n_k}$ is the normalized block-indicator matrix. Proposition~\ref{prop:block_oinfo} evaluates exact vector-block O-information at every scale in milliseconds.
+\end{enumerate}
+Intrinsic emergence scale $k^*$ maximizes $\rho_{\mathrm{syn}}(k)$ subject to a non-degeneracy floor $S_{\mathrm{info}}(k)/N_k \ge 0.02\,\mathrm{bits/node}$, defining RG gain $\Delta\rho_{\mathrm{RG}} = \rho_{\mathrm{syn}}(k^*) - \rho_{\mathrm{syn}}(0)$.
+
+\subsection{SNR Alignment, Quantization Probes, and Synergy Throughput Rate}
+
+\paragraph{Isotropic SNR Alignment.}
+Standardizing each channel to unit signal variance, we set an explicit noise floor $\sigma^2 = 10^{-\mathrm{SNR}_{\mathrm{dB}}/10}$ via $\Sigma_{\mathrm{SNR}} = \frac{1}{T-1}Z^\top Z + \sigma^2 I$. Our default operating point $\mathrm{SNR}=20\,\mathrm{dB}$ ($\sigma^2 = 0.01$) mirrors biological synaptic fidelity while regularizing near-singular directions.
+
+\paragraph{Multi-Bit Uniform RTN Quantization.}
+To probe quantization collapse in LLMs, original \texttt{FP16/BF16} weights of all linear and \texttt{Conv1D} layers (skipping token embeddings, \texttt{lm\_head}, and vision modules) are snapshotted and replaced in-place by vectorized asymmetric per-group (\texttt{group\_size=64}) round-to-nearest fake quantization at bit-widths $b \in \{16, 8, 6, 4, 3, 2\}$.
+
+\paragraph{Orthogonal Depth vs.\ Rate Decomposition.}
+To compare discrete-step LLMs with continuous-time brains without conflating subjective processing speed with representational complexity, we distinguish \textbf{single-step integration depth} ($\mathrm{DTC}$ in bits/step, $\rho_{\mathrm{syn}}$) from \textbf{Synergy Throughput Rate} in EEG: estimating each 30\,s epoch's effective spectral bandwidth $B_{\mathrm{eff}} = \langle (\int P_c(f)\,df)^2 / \int P_c(f)^2\,df \rangle_c$ over $0.5\text{--}40\,\mathrm{Hz}$ via Welch PSD, the effective Nyquist sampling rate $2 B_{\mathrm{eff}}$ yields $\mathrm{Rate}_{\mathrm{DTC}} = 2 B_{\mathrm{eff}} \cdot \mathrm{DTC}\;(\mathrm{bits/s})$.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+All GPU experiments ran on a single NVIDIA GeForce RTX 5060 Laptop GPU (8\,GB VRAM, Blackwell \texttt{sm\_120}, CUDA 13.5 driver) under Python 3.12.14, PyTorch \texttt{2.11.0+cu128}, \texttt{transformers 5.27.1}, and \texttt{mne 1.13.2}.
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Exp 1 (Synthetic Validation, $T=8{,}192$, 5 seeds):} (i) Canonical $N=64$ baselines (White Noise, 1-latent Redundancy with noise $0.25$, 16 synergistic 4-tuples $X_4 = (X_1+X_2+X_3)/\sqrt{3} + 0.15\epsilon$); (ii) 2-level hierarchical system ($M=16$ synergistic macro-nodes replicated $4\times$ with $\eta=0.25$ into $N=64$); (iii) near-collinear FP artifact ($\delta=10^{-5}$) vs.\ macroscopic synergy ($\delta=0.15$) across $\mathrm{SNR} \in \{\infty, 60, \dots, 0\,\mathrm{dB}\}$ and quantization $b \in \{16,\dots,2\}$; (iv) nonlinear benchmarks ($T=4{,}096$: discrete/noisy XOR, $\sinh(1.5 X)$ distortion, 3-var redundancy).
+    \item \textbf{Exp 2 (Open-Source LLMs):} \texttt{GPT-2 (124M)} (\texttt{float16}, $L=12$ pure softmax layers, $D=768$, 12 heads $\times$ 64d) \citep{radford2019language} and \texttt{Qwen3.5-0.8B} (\texttt{bfloat16}, $L=24$ hybrid layers: 18 Gated DeltaNet \texttt{linear\_attention} layers with 16 value heads $\times$ 128d and 6 \texttt{full\_attention} layers at indices $\{3,7,11,15,19,23\}$ with 8 heads $\times$ 256d, $D=1024$) \citep{yang2024gated}, paired with seed-42 Random-Init controls. Activations ($T=8{,}192$, $T/D \ge 8$) are extracted from packed 128-token chunks of \texttt{WikiText-2} (\texttt{simple}) \citep{merity2017pointer} and \texttt{GSM8K} (\texttt{complex}) \citep{cobbe2021training}, plus attention/DeltaNet head projections (\texttt{c\_proj}, \texttt{o\_proj}, \texttt{out\_proj}).
+    \item \textbf{Exp 3 (Human EEG):} (a) \texttt{PhysioNet CAP Sleep} \citep{terzano2001atlas} healthy adults \texttt{n5, n10, n11} (12 symmetric bilateral scalp channels, 50\,Hz notch, $0.5\text{--}40\,\mathrm{Hz}$ bandpass, 128\,Hz; 30\,s epochs $\le 500\,\mu\mathrm{V}$, $T=3{,}840$), yielding $n=66$ \texttt{Awake}, $90$ \texttt{REM}, $90$ \texttt{Light\_NREM}, and $90$ \texttt{Deep\_NREM} epochs; (b) \texttt{PhysioNet EEGBCI} \citep{schalk2004bci2000} subjects \texttt{S001--S005} (64 scalp channels, 60\,Hz notch, $0.5\text{--}40\,\mathrm{Hz}$, $T \approx 9{,}600$) for Runs \texttt{R01} (Eyes Open), \texttt{R02} (Eyes Closed), and \texttt{R04} (Motor Task).
+    \item \textbf{Exp 4 (Audit \& Ablations):} Automated identity/NaN check across all saved JSONs; finite-sample $T/D$ convergence ($T \in [1024, 8192]$) vs.\ Ledoit--Wolf shrinkage \citep{ledoit2004well}; Copula Spearman rank checks; RG pairing ablations; split-half SNR stability; GPT-2 group-size and selective \texttt{Early (L0--3)} / \texttt{Middle (L4--7)} / \texttt{Late (L8--11)} \texttt{W2} causal ablation; and CAP Sleep per-subject and FFT phase-shuffled surrogate controls.
+\end{itemize}
+
+\section{Empirical Results}
+\label{sec:results}
+
+\subsection{Experiment 1: Synthetic Ground-Truth Validation}
+
+\begin{table}[t]
+\centering
+\caption{Experiment 1 synthetic benchmarks ($T=8{,}192$ for $N=64$, $T=4{,}096$ for nonlinear $N=3$, mean $\pm$ std across 5 seeds).}
+\label{tab:exp1}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{System / Benchmark} & \textbf{Estimator / Method} & $\mathrm{TC}$ (bits) & $\mathrm{DTC}$ (bits) & $\Omega$ (bits) & $\rho_{\mathrm{syn}}$ \\
+\midrule
+White Noise ($N=64$) & Gaussian (20\,dB) & $0.170 \pm 0.006$ & $0.171 \pm 0.006$ & $-0.001 \pm 0.000$ & $0.501 \pm 0.000$ \\
+Redundant ($N=64$) & Gaussian (20\,dB) & $118.73 \pm 0.65$ & $4.29 \pm 0.01$ & $+114.45 \pm 0.64$ & $0.035 \pm 0.000$ \\
+Linear Synergy ($N=64$) & Gaussian (20\,dB) & $36.90 \pm 0.04$ & $75.08 \pm 0.10$ & $-38.18 \pm 0.08$ & $0.670 \pm 0.000$ \\
+\midrule
+\multirow{4}{*}{Hierarchical ($64 \to 16$)} & Micro ($k=0, N=64$) & $86.30 \pm 0.11$ & $27.52 \pm 0.02$ & $+58.78 \pm 0.09$ & $0.242 \pm 0.000$ \\
+ & Bialek Sum-RG ($k^*=2, N=16$) & $7.67 \pm 0.02$ & $14.65 \pm 0.05$ & $-6.98 \pm 0.05$ & $\mathbf{0.656 \pm 0.001}$ \\
+ & Block-Part.\ RG ($k^*=2, N=16$) & $25.19 \pm 0.04$ & $49.17 \pm 0.12$ & $-23.98 \pm 0.09$ & $\mathbf{0.661 \pm 0.001}$ \\
+ & Random-Pairing RG Peak & --- & --- & --- & $0.470 \pm 0.017$ \\
+\midrule
+\multirow{2}{*}{FP Artifact ($\delta=10^{-5}$)} & Unaligned ($\mathrm{SNR}=\infty$) & $253.21 \pm 0.03$ & $721.15 \pm 0.05$ & $-467.94 \pm 0.06$ & $0.740 \pm 0.000$ \\
+ & SNR-Aligned ($20\,\mathrm{dB}$) & $45.43 \pm 0.02$ & $99.16 \pm 0.05$ & $-53.73 \pm 0.07$ & $0.686 \pm 0.000$ \\
+\midrule
+\multirow{2}{*}{Binary XOR ($N=3$)} & Exact Discrete / KSG $k$-NN & $1.000 / 1.053$ & $2.000 / 2.054$ & $-1.000 / -1.001$ & $0.667 / 0.661$ \\
+ & Linear Gauss / Copula & $0.000 / 0.001$ & $0.000 / 0.001$ & $0.000 / 0.000$ & $0.501 / 0.499$ \\
+\multirow{2}{*}{$\sinh$-Distorted Synergy} & Linear Gaussian & $0.495 \pm 0.124$ & $0.579 \pm 0.160$ & $-0.084 \pm 0.036$ & $0.537 \pm 0.008$ \\
+ & Copula / KSG $k$-NN & $2.284 / 2.587$ & $3.631 / 4.151$ & $-1.347 / -1.564$ & $0.614 / 0.616$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:exp1} and Figure~\ref{fig:exp1} confirm all core design properties. On the hierarchical system, both Bialek Sum-RG and Block-Partition RG recover the exact latent emergence scale $k^*=2$ ($N^*=16$) across all 5 seeds ($\rho_{\mathrm{syn}}^*=0.656$ and $0.661$), whereas random pairing remains trapped in redundancy ($\le 0.470$). Meanwhile, SNR alignment at $20\,\mathrm{dB}$ tames the rank-deficient floating-point artifact ($\Omega: -467.94 \to -53.73$ bits) while preserving macroscopic synergy. Under $\sinh$ heavy-tailed distortion, Gaussian Copula matches KSG $k$-NN ($\rho_{\mathrm{syn}}=0.614$ vs.\ $0.616$) where linear Gaussian attenuates ($0.537$), while XOR confirms the known linear/Copula parity blind spot relative to KSG ($-1.001$ bits).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_exp1_synthetic_validation.pdf}
+\caption{Experiment 1 synthetic validation: (a) hierarchical RG scale recovery at $k^*=2$ ($N=16$) vs.\ random-pairing null; (b) suppression of near-collinear floating-point artifacts under SNR alignment; (c) linear Gaussian, Copula, and KSG $k$-NN across XOR, $\sinh$-distorted synergy, and redundancy.}
+\label{fig:exp1}
+\end{figure}
+
+\subsection{Experiment 2: Layer Profiles, Head Synergy, and Hybrid Attention in LLMs}
+\label{sec:exp2_arch}
+
+\begin{table}[t]
+\centering
+\caption{Experiment 2 summary across \texttt{GPT-2 (124M)} and \texttt{Qwen3.5-0.8B} ($\mathrm{SNR}=20\,\mathrm{dB}$, GSM8K complex corpus unless noted).}
+\label{tab:exp2}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Model / Comparison} & \textbf{Condition / Subset} & $\mathrm{DTC}$ (bits) & $S_{\mathrm{info}}$ (bits) & Micro $\rho_{\mathrm{syn}}$ & Head / RG Peak $\rho_{\mathrm{syn}}$ \\
+\midrule
+\multirow{3}{*}{\texttt{GPT-2} ($L=12, D=768$)} & Trained L5 (Mid) & $323.5$ & $884.1$ & $0.3659$ & Head $0.4001$ / RG $0.5265$ \\
+ & Random-Init L5 & $438.3$ & $1{,}128.1$ & $0.3886$ & Head $0.2422$ / RG $0.4836$ \\
+ & Trained Range ($L0\text{--}L11$) & $292.1\text{--}555.3$ & $821.4\text{--}1{,}388.6$ & $0.3483\text{--}0.3999$ & Head $[0.345, 0.405]$ \\
+\midrule
+\multirow{4}{*}{\texttt{Qwen3.5-0.8B} ($L=24, D=1024$)} & Trained L11 (Full-Attn) & $405.5$ & $1{,}156.0$ & $0.3508$ & Head $0.3576$ / RG $0.5143$ \\
+ & Trained L12 (DeltaNet) & $413.0$ & $1{,}180.0$ & $0.3500$ & Head $0.4106$ / RG $0.5429$ \\
+ & Random-Init L11 & $108.0$ & $227.9$ & $0.4741$ & Head $0.3654$ / RG $0.4959$ \\
+ & DeltaNet ($n=18$) vs.\ Full ($n=6$) & --- & --- & $0.3517$ vs.\ $0.3508$ & Head $\mathbf{0.4044}$ vs.\ $\mathbf{0.3761}$ ($p=9.51\times 10^{-4}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As summarized in Table~\ref{tab:exp2} and Figures~\ref{fig:exp2_layers}--\ref{fig:exp2_snr}, residual-stream activations in trained LLMs carry massive total dependence ($S_{\mathrm{info}} = 821\text{--}1{,}717$ bits) with redundancy-dominated micro-channels ($\rho_{\mathrm{syn}}(0) \approx 0.31\text{--}0.40$) that climb above $0.50$ under Bialek RG coarse-graining (peaking at $\rho_{\mathrm{syn}}^* = 0.5879$ at layer \texttt{L17} in \texttt{Qwen3.5-0.8B} on GSM8K). Crucially, inspecting Random-Init controls exposes a vital nuance: in \texttt{Qwen3.5-0.8B}, unlearned random weights damp inter-channel correlation across depth ($S_{\mathrm{info}}$ falls from $688.0$ bits at \texttt{L0} to $194.8$ bits at \texttt{L23}, $\mathrm{DTC}=95.4$ bits), causing the ratio $\rho_{\mathrm{syn}}$ to drift toward the $0.50$ independence baseline ($0.474\text{--}0.490$). Conversely, in \texttt{GPT-2}, fixed random token+position embeddings propagate residual correlations across layers ($S_{\mathrm{info}}=1{,}128.1$), yet \textbf{attention-head block O-information} separates trained from random networks cleanly across all 12 layers ($[0.3445, 0.4047]$ vs.\ $[0.2318, 0.3040]$).
+
+Inside \texttt{Qwen3.5-0.8B}'s hybrid 3:1 backbone, residual-stream metrics do not differ significantly between Gated DeltaNet and Full Softmax Attention layers ($p > 0.58$), but \textbf{head-level block O-information} reveals a highly significant gap: Gated DeltaNet's 16 value heads operate at $\rho_{\mathrm{syn}} = 0.4044 \pm 0.0141$ versus $0.3761 \pm 0.0161$ for the 8 Full-Attention heads ($p = 9.51 \times 10^{-4}$). Along multi-scale RG flows (Figure~\ref{fig:exp2_rg}a), correlation-RG retains $18.7\times$ more integration in \texttt{Qwen3.5 L11} at $N_k=8$ ($S_{\mathrm{info}} = 4.5$ vs.\ $0.24$ bits for random null), and KSG $k$-NN spot-checks on those $N=8$ macro-modes confirm higher nonlinear synergy in trained \texttt{Qwen3.5 L11} ($0.283$) than random \texttt{L11} ($0.087$), and in trained \texttt{GPT-2 L5/L11} ($0.339/0.357$) than random \texttt{L5} ($0.220$). Under SNR sweeps (Figure~\ref{fig:exp2_snr}), per-node integration $S_{\mathrm{info}}/N$ aligns tightly between trained \texttt{GPT-2 L5} and \texttt{Qwen3.5 L11} ($\approx 1.15\text{--}1.23\,\mathrm{bits/node}$), well above random \texttt{Qwen3.5 L11} ($0.22\,\mathrm{bits/node}$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig2_exp2_layer_profiles.pdf}
+\caption{Layer-wise micro $\rho_{\mathrm{syn}}$, Bialek RG peak $\rho_{\mathrm{syn}}^*$, and shared synergistic information ($\mathrm{DTC}$) across \texttt{GPT-2 (124M)} and hybrid \texttt{Qwen3.5-0.8B} (orange vertical bands mark Full Softmax Attention layers).}
+\label{fig:exp2_layers}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig3_exp2_rg_flow_and_heads.pdf}
+\caption{(a) Macro-scale $S_{\mathrm{info}}$ retention under correlation-RG vs.\ random-pairing null; (b) \texttt{GPT-2} head-level block O-information separating trained from random initialization; (c) \texttt{Qwen3.5-0.8B} head synergy separating Gated DeltaNet from Full Attention ($p=0.0010$).}
+\label{fig:exp2_rg}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig4_exp2_snr_probe.pdf}
+\caption{SNR noise-injection sweep ($\infty \to 0\,\mathrm{dB}$) comparing \texttt{GPT-2 L5}, \texttt{Qwen3.5 L11} (trained vs.\ random), and 64-channel human cortical EEG in absolute $\mathrm{DTC}$ (a) and per-node capacity $S_{\mathrm{info}}/N$ (b).}
+\label{fig:exp2_snr}
+\end{figure}
+
+\subsection{Experiment 2D: Multi-Bit Quantization Phase-Transition Collapse}
+\label{sec:exp2_quant}
+
+\begin{table}[t]
+\centering
+\caption{Weight quantization sweep (\texttt{group\_size=64}) on \texttt{GPT-2 (124M)} and \texttt{Qwen3.5-0.8B}: WikiText-2 / GSM8K Perplexity, Top-1 Accuracy, and middle-third mean \texttt{TC}, \texttt{DTC}, $\rho_{\mathrm{syn}}$ at $\mathrm{SNR}=20\,\mathrm{dB}$.}
+\label{tab:quant}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Model / Bits} & \textbf{Wiki PPL} & \textbf{Wiki Acc} & \textbf{GSM8K PPL} & \textbf{GSM8K Acc} & \textbf{Mid TC} & \textbf{Mid DTC} & \textbf{Mid $\rho_{\mathrm{syn}}$} \\
+\midrule
+\texttt{GPT-2} W16 & $68.84$ & $0.2785$ & $31.96$ & $0.3796$ & $589.1$ & $341.4$ & $0.3666$ \\
+\texttt{GPT-2} W8  & $68.83$ & $0.2784$ & $31.93$ & $0.3798$ & $589.3$ & $341.4$ & $0.3665$ \\
+\texttt{GPT-2} W6  & $69.06$ & $0.2790$ & $32.54$ & $0.3789$ & $588.4$ & $340.8$ & $0.3665$ \\
+\texttt{GPT-2} W4  & $74.31$ & $0.2702$ & $34.14$ & $0.3665$ & $591.4$ & $338.7$ & $0.3638$ \\
+\texttt{GPT-2} W3  & $120.03$ & $0.2288$ & $56.43$ & $0.3008$ & $594.6$ & $331.4$ & $0.3577$ \\
+\texttt{GPT-2} W2  & $8{,}629.39$ & $0.0450$ & $5{,}690.84$ & $0.0378$ & $628.5$ & $313.1$ & $0.3326$ \\
+\midrule
+\texttt{Qwen3.5} W16 & $43.78$ & $0.3516$ & $8.46$ & $0.5785$ & $841.1$ & $446.4$ & $0.3471$ \\
+\texttt{Qwen3.5} W8  & $43.78$ & $0.3524$ & $8.48$ & $0.5775$ & $841.3$ & $446.5$ & $0.3471$ \\
+\texttt{Qwen3.5} W6  & $44.21$ & $0.3522$ & $8.52$ & $0.5780$ & $840.7$ & $445.9$ & $0.3470$ \\
+\texttt{Qwen3.5} W4  & $49.83$ & $0.3388$ & $9.32$ & $0.5631$ & $828.8$ & $437.9$ & $0.3461$ \\
+\texttt{Qwen3.5} W3  & $95.10$ & $0.2719$ & $15.73$ & $0.4743$ & $787.9$ & $410.0$ & $0.3424$ \\
+\texttt{Qwen3.5} W2  & $54{,}183.48$ & $0.0156$ & $9{,}586.35$ & $0.0422$ & $480.2$ & $292.4$ & $0.3786$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:quant} and Figure~\ref{fig:exp2_quant} reveal a crisp critical threshold across both architectures. Precision down to \texttt{W6} preserves task accuracy and middle-core \texttt{DTC} within $0.2\%$, and \texttt{W4} incurs only modest degradation (\texttt{DTC}: $-2.7$ bits in \texttt{GPT-2}, $-8.5$ bits in \texttt{Qwen3.5}). At \texttt{W3}, \texttt{DTC} drops sharply alongside surging perplexity, culminating in catastrophic \texttt{W2} collapse---yet with two distinct mechanistic signatures: in \texttt{GPT-2}, \texttt{W2} suppresses \texttt{DTC} ($341.4 \to 313.1$) while inflating redundant \texttt{TC} ($589.1 \to 628.5$), driving $\rho_{\mathrm{syn}}$ monotonically down ($0.3666 \to 0.3326$); in \texttt{Qwen3.5-0.8B}, \texttt{W2} shatters Gated DeltaNet recurrent state coherence so both \texttt{TC} ($841.1 \to 480.2$) and \texttt{DTC} ($446.4 \to 292.4$) implode, causing the ratio $\rho_{\mathrm{syn}}$ to rebound numerically despite a $39\%$ total information loss. Under activation-only quantization (\texttt{A16} $\to$ \texttt{A2} at $20\,\mathrm{dB}$), \texttt{DTC} holds steady through \texttt{A6} ($323.5 \to 318.2$ bits in \texttt{GPT-2 L5}; $405.5 \to 402.6$ bits in \texttt{Qwen3.5 L11}) before collapsing at \texttt{A4}--\texttt{A2} ($138.6$ and $191.9$ bits).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig5_exp2_quantization_collapse.pdf}
+\caption{Multi-bit weight quantization collapse (\texttt{W16} $\to$ \texttt{W2}): top row plots WikiText-2/GSM8K perplexity (log) against middle-core \texttt{DTC}; bottom row traces redundant \texttt{TC}, synergistic \texttt{DTC}, and $\rho_{\mathrm{syn}}$.}
+\label{fig:exp2_quant}
+\end{figure}
+
+\subsection{Experiment 3: Real Human EEG and the Cross-Substrate Bridge}
+\label{sec:exp3}
+
+\begin{table}[t]
+\centering
+\caption{Experiment 3 real human EEG ($\mathrm{SNR}=20\,\mathrm{dB}$): CAP Sleep 12-ch stages ($n=3$ subjects, mean $\pm$ std) and EEGBCI 64-ch cortex RG flows ($n=5$ subjects).}
+\label{tab:eeg}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Dataset / Condition} & $n$ & $\mathrm{TC}$ (bits) & $\mathrm{DTC}$ (bits) & $\Omega$ (bits) & $\rho_{\mathrm{syn}}(0)$ & RG Peak $\rho_{\mathrm{syn}}^*$ & Rate (bits/s) \\
+\midrule
+CAP: Awake & $66$ & $7.17 \pm 1.72$ & $4.97 \pm 0.63$ & $2.205 \pm 1.347$ & $0.414 \pm 0.037$ & $0.491$ & $59.2 \pm 20.5$ \\
+CAP: REM & $90$ & $7.81 \pm 1.29$ & $5.58 \pm 0.96$ & $2.233 \pm 0.930$ & $0.417 \pm 0.033$ & $0.505$ & $45.3 \pm 15.3$ \\
+CAP: Light NREM & $90$ & $8.19 \pm 1.54$ & $5.80 \pm 0.91$ & $2.389 \pm 1.215$ & $0.416 \pm 0.034$ & $0.509$ & $45.3 \pm 16.4$ \\
+CAP: Deep NREM & $90$ & $9.39 \pm 1.45$ & $6.45 \pm 0.80$ & $\mathbf{2.940 \pm 1.196}$ & $0.409 \pm 0.032$ & $0.511$ & $\mathbf{24.7 \pm 8.1}$ \\
+\midrule
+EEGBCI: Eyes Open & $5$ & $98.09$ & $15.53$ & $82.56$ & $0.157$ & $\mathbf{0.418}$ (null $0.312$) & $230.9$ \\
+EEGBCI: Eyes Closed & $5$ & $89.96$ & $17.01$ & $72.95$ & $0.177$ & $\mathbf{0.436}$ (null $0.318$) & $312.6$ \\
+EEGBCI: Motor Task & $5$ & $100.37$ & $15.01$ & $85.36$ & $0.149$ & $\mathbf{0.385}$ (null $0.309$) & $251.5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:eeg} and Figure~\ref{fig:eeg} summarize the biological EEG benchmarks. In 12-channel \texttt{CAP Sleep}, Deep NREM slow-wave sleep drives a sharp redundancy surge relative to both Awake ($\Omega: 2.940$ vs.\ $2.205$ bits, Mann--Whitney $p = 3.67\times 10^{-6}$) and REM ($2.233$ bits, $p = 5.32\times 10^{-5}$), dominated by the Delta band ($0.5\text{--}4\,\mathrm{Hz}$, $\Omega_{\mathrm{delta}} = 3.348$ vs.\ $2.679\text{--}2.976$ bits). Simultaneously, effective cortical bandwidth contracts from $5.99\,\mathrm{Hz}$ (Awake) to $1.95\,\mathrm{Hz}$ (Deep NREM), causing \textbf{Synergy Throughput Rate} to collapse by $2.4\times$ ($59.2 \to 24.7\,\mathrm{bits/s}$, $p = 2.41\times 10^{-20}$ vs.\ Awake; $p = 1.02\times 10^{-20}$ vs.\ REM). On 64-channel \texttt{EEGBCI}, volume conduction creates strong micro-scale redundancy ($\rho_{\mathrm{syn}}(0)=0.149\text{--}0.177$), which correlation-RG systematically strips away over 5 halving steps ($64 \to 4$), climbing by $+0.236\text{--}0.261$ to $0.385\text{--}0.436$ and beating random pairing by $+0.10\text{--}0.12$ (matched by Block-Partition RG: $0.411\text{--}0.425$). Figure~\ref{fig:bridge} maps all 21 synthetic, silicon, and biological systems into one SNR-matched dimensionless phase space.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig6_exp3_human_eeg.pdf}
+\caption{Experiment 3 human EEG: (a) Deep NREM redundancy surge in CAP Sleep; (b) $2.4\times$ collapse in Synergy Throughput Rate; (c) 5-step RG flow on 64-ch EEGBCI cortex vs.\ random-pairing null.}
+\label{fig:eeg}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig7_cross_substrate_bridge.pdf}
+\caption{Unified cross-substrate map ($\mathrm{SNR}=20\,\mathrm{dB}$) placing synthetic baselines, \texttt{GPT-2}, \texttt{Qwen3.5-0.8B}, quantized models, CAP Sleep, and 64-ch EEGBCI into common $(\rho_{\mathrm{syn}}(0), \rho_{\mathrm{syn}}^*)$ and $(S_{\mathrm{info}}/N, \rho_{\mathrm{syn}}(0))$ coordinates.}
+\label{fig:bridge}
+\end{figure}
+
+\section{Methodological Audit and Necessity Ablations (Experiment 4)}
+\label{sec:audit}
+
+\begin{table}[t]
+\centering
+\caption{Summary of automated audit checks (\texttt{A1--A3}) and necessity ablations (\texttt{Ablations 1--4}).}
+\label{tab:audit}
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Check / Ablation} & \textbf{System / Scope} & \textbf{Verified Outcome} \\
+\midrule
+A1: Identity \& NaN Audit & All 901 records (Exp 1--3) & \textbf{0 violations}, \textbf{0 NaN/Inf} (\texttt{passed=True}) \\
+A2: Sample $T/D$ vs.\ LW & \texttt{GPT-2 L5} ($D=768$) & $T=1024$: $\mathrm{DTC}=635.3$ (LW $251.0$) $\to$ $T=8192$: $\rho_{\mathrm{syn}}=0.366$ (LW $0.354$) \\
+A3: Copula Consistency & \texttt{GPT-2} / \texttt{Qwen3.5} layers & Spearman $\rho = 0.972$ ($p=1.29\times 10^{-7}$) / $\rho = 0.747$ ($p=2.75\times 10^{-5}$) \\
+\midrule
+Abl.\ 1: RG Pairing & \texttt{Qwen3.5 L11}, EEG 64ch & Sign-aligned $S_{\mathrm{RG}}/S_{\mathrm{Null}} = 18.7\times$ ($N=8$); EEG $0.407$ vs.\ rand $0.301$ \\
+Abl.\ 2: SNR Alignment & FP Artifact / \texttt{GPT-2} / EEG & Condition number $2.16\times 10^7 \to 217$ (FP); $5.92\times 10^5 \to 3{,}646$ (\texttt{GPT-2}) \\
+Abl.\ 3a: Group Size & \texttt{GPT-2} ($gs \in \{32,64,128,768\}$) & \texttt{W4->W3->W2} cliff invariant; $gs=768$ PPL $=295{,}556.6$ ($\rho_{\mathrm{syn}}=0.196$) \\
+Abl.\ 3b: Selective \texttt{W2} & \texttt{GPT-2} Early/Mid/Late & GSM8K PPL: Late $77.5$ $<$ Mid $342.0$ ($4.4\times$) $<$ Early $725.0$ (Base $32.0$) \\
+Abl.\ 4: EEG Surrogate & \texttt{n5} Awake vs.\ FFT-Shuffled & $S_{\mathrm{info}}: 15.73 \to 1.07$ bits ($-93.2\%$); $\mathrm{DTC}: 5.40 \to 0.52$ bits ($\rho_{\mathrm{syn}}=0.491$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:audit} and Figure~\ref{fig:ablations} verify the mathematical soundness and necessity of each pipeline component:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Sample Adequacy ($T/D \ge 8$):} Finite-sample Wishart inflation at $T/D=1.33$ doubles empirical \texttt{DTC} ($635.3$ vs.\ Ledoit--Wolf $251.0$), stabilizing once $T \ge 6{,}144$ ($T/D \ge 8$, shrinkage $0.0161$ at $T=8{,}192$).
+    \item \textbf{Necessity of Sign Alignment \& $S_{\mathrm{info}}$ Monitoring:} Without sign alignment (\texttt{max\_pos\_corr}) or under \texttt{random} pairing in \texttt{GPT-2 L5}, anti-correlated weights cancel destructively ($S_{\mathrm{info}}$ collapses to $2.37$ bits at $N=6$), creating an inflated noise-floor $\rho_{\mathrm{syn}} \approx 0.65\text{--}0.69$. Sign-aligned \texttt{max\_abs\_corr} preserves macro-scale information ($11\text{--}19\times$ over null).
+    \item \textbf{Causal \texttt{W2} Layer-Group Sensitivity:} Quantizing only \texttt{Middle (L4--7)} of \texttt{GPT-2} to \texttt{W2} harms GSM8K reasoning PPL $4.4\times$ more than \texttt{Late (L8--11)} ($341.97$ vs.\ $77.48$) while directly dropping \texttt{L5 DTC} ($344.3 \to 304.7$), whereas \texttt{Early (L0--3)} causes the highest overall PPL damage ($724.95$) by cascading quantization distortion into downstream middle/late layers (\texttt{L11} $\rho_{\mathrm{syn}}: 0.3562 \to 0.3348$).
+    \item \textbf{EEG Phase-Shuffled Surrogate \& Individual Heterogeneity:} Randomizing FFT phases independently per channel on \texttt{n5} Awake EEG destroys $93.2\%$ of $S_{\mathrm{info}}$ ($15.73 \to 1.07$ bits), proving that observed EEG integration arises from genuine cross-cortical spatial synchrony. Per-subject inspection honestly reveals individual heterogeneity: \texttt{n10} ($n=30/30$) shows lower $\rho_{\mathrm{syn}}$ and higher $\Omega$ in Deep NREM ($p=5.87\times 10^{-4}$), \texttt{n11} ($n=30/30$) shows higher Deep NREM $\Omega$ ($1.87 \to 2.27$) with non-significant $\rho_{\mathrm{syn}}$ ($p=0.43$), while \texttt{n5} had only $n=6$ surviving Awake epochs under $500\,\mu\mathrm{V}$ rejection ($\Omega=4.93$ vs.\ $3.69$), reflecting residual wake muscle/movement artifacts.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig8_ablations_and_audit.pdf}
+\caption{Audit and ablation suite: (a) RG pairing strategies across 5 systems; (b) $T/D$ convergence vs.\ Ledoit--Wolf shrinkage; (c) selective \texttt{Early/Mid/Late W2} causal ablation in \texttt{GPT-2}; (d) CAP Sleep per-subject heterogeneity and FFT phase-shuffled surrogate collapse.}
+\label{fig:ablations}
+\end{figure}
+
+\section{Discussion, Limitations, and Conclusion}
+
+Our results demonstrate that combining closed-form precision-matrix O-information with correlation-space RG and SNR/quantization probes offers a rigorous, computationally lightweight lens into mechanistic emergence across silicon and biological networks. Importantly, we frame these quantities strictly as measures of \emph{distributed synergistic information integration}, avoiding unsubstantiated claims of phenomenological consciousness in static forward-pass LLMs.
+
+Three limitations merit explicit attention: (1) Gaussian and Copula estimators cannot detect zero-pairwise-correlation parity gates (XOR), making KSG $k$-NN macro-mode checks essential at coarse scales; (2) the dimensionless ratio $\rho_{\mathrm{syn}}$ saturates near $0.5$ under weak dependence and can rebound if \texttt{TC} collapses faster than \texttt{DTC} (as observed in \texttt{Qwen3.5 W2}), so $\rho_{\mathrm{syn}}$ should always be interpreted alongside absolute \texttt{DTC} and $S_{\mathrm{info}}/N$; and (3) expanding the human EEG cohort beyond $3$--$5$ subjects to propofol/ketamine TMS-EEG datasets will allow direct comparison against clinical PCI thresholds. Overall, this framework bridges theoretical information decomposition, statistical physics coarse-graining, and practical LLM quantization diagnostics on a single consumer GPU.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
